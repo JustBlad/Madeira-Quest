@@ -337,7 +337,7 @@
     let usersRaw = [];
     const rebuildUsers = () => {
       const uids = new Set([...usersRaw.map((u) => u.uid), ...Object.keys(byUid.visits)]);
-      community.users = [...uids].filter((u) => u !== uid).map((u) => {
+      community.users = [...uids].filter((u) => u !== uid && byUid.visits[u] && byUid.visits[u].size).map((u) => {
         const prof = usersRaw.find((x) => x.uid === u) || byUid.names[u] || {};
         const vis = byUid.visits[u] || new Set(), rat = byUid.ratings[u] || new Set();
         const pts = vis.size * CONFIG.points.visit + [...rat].filter((id) => vis.has(id)).length * CONFIG.points.rating;
@@ -392,15 +392,19 @@
     return list;
   }
 
+  // pending writes are tracked so "Reset" can wait for them and delete afterwards
+  let wiping = false; const pendingWrites = new Set();
+  const track = (pr) => { pendingWrites.add(pr); pr.finally(() => pendingWrites.delete(pr)); return pr; };
   function syncUser() {
-    if (!db || !uid || !state.user) return;
-    db.collection("users").doc(uid).set({
+    if (!db || !uid || !state.user || wiping) return;
+    track(db.collection("users").doc(uid).set({
       name: state.user.name, color: state.user.color, points: myPoints(),
       visited: Object.keys(state.visits).length, updatedAt: Date.now(),
-    }).catch((e) => console.warn("user sync", e));
+    }).catch((e) => console.warn("user sync", e)));
   }
-  async function pushVisit(placeId, photoData) {
-    if (!db || !uid) return;
+  function pushVisit(placeId, photoData) { return track(pushVisitNow(placeId, photoData)); }
+  async function pushVisitNow(placeId, photoData) {
+    if (!db || !uid || wiping) return;
     const v = state.visits[placeId], key = `${placeId}_${uid}`;
     const base = { placeId, uid, name: state.user.name, color: state.user.color, ts: v.ts };
     await db.collection("visits").doc(key).set({ ...base, verified: !!v.verified });
@@ -410,16 +414,21 @@
     syncUser();
   }
   function pushRating(placeId) {
-    if (!db || !uid || !state.ratings[placeId]) return;
-    db.collection("ratings").doc(`${placeId}_${uid}`).set({ placeId, uid, value: state.ratings[placeId], ts: Date.now() })
-      .catch((e) => console.warn("rating", e));
+    if (!db || !uid || !state.ratings[placeId] || wiping) return;
+    track(db.collection("ratings").doc(`${placeId}_${uid}`).set({ placeId, uid, value: state.ratings[placeId], ts: Date.now() })
+      .catch((e) => console.warn("rating", e)));
     syncUser();
   }
   async function deleteMyData() {
     if (!db || !uid) return;
+    wiping = true;
+    await Promise.allSettled([...pendingWrites]); // let running uploads finish, then delete them
     const jobs = [];
-    PLACES.forEach((p) => ["ratings", "photos", "visits"].forEach((c) => jobs.push(db.collection(c).doc(`${p.id}_${uid}`).delete().catch(() => {}))));
-    jobs.push(db.collection("users").doc(uid).delete().catch(() => {}));
+    // only delete documents that really exist (deleting a missing one is refused by the rules)
+    const del = (c, id) => jobs.push(db.collection(c).doc(id).delete().catch((e) => console.warn("delete", c, id, e)));
+    Object.keys(state.ratings).forEach((id) => del("ratings", `${id}_${uid}`));
+    Object.entries(state.visits).forEach(([id, v]) => { if (v.shared && v.photo) del("photos", `${id}_${uid}`); del("visits", `${id}_${uid}`); });
+    del("users", uid);
     await Promise.all(jobs);
   }
 

@@ -24,7 +24,7 @@ service cloud.firestore {
         && data().placeId in placeIds()
         && docId == data().placeId + '_' + request.auth.uid;
     }
-    function ownsOld() { return signedIn() && resource.data.uid == request.auth.uid; }
+    function ownsOld() { return signedIn() && (resource == null || resource.data.uid == request.auth.uid); }
 
     function validName(n) { return n is string && n.size() > 0 && n.size() <= 20; }
     function validColor(c) { return c is string && c.matches('^#[0-9A-Fa-f]{6}$'); }
