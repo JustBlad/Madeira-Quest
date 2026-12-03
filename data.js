@@ -44,7 +44,7 @@ const CATEGORIES = {
 const PLACES = [
   // ---------------- LEVEL 1 ----------------
   {
-    id: "gaudeamus", level: 1, cat: "cafe",
+    id: "gaudeamus", level: 1, cat: "cafe", photos: ["img/gaudeamus.jpg"],
     name: "Gaudeamus Café",
     area: "Penteada (University)",
     lat: 32.6592854, lng: -16.9250331,
@@ -53,7 +53,7 @@ const PLACES = [
     hours: "Mon–Fri 8am–8pm",
   },
   {
-    id: "caco", level: 1, cat: "food",
+    id: "caco", level: 1, cat: "food", photos: ["img/caco.jpg"],
     name: "Caco Factory",
     area: "City centre",
     lat: 32.6478369, lng: -16.9058253,
@@ -62,7 +62,7 @@ const PLACES = [
     hours: "Daily 11am–11pm",
   },
   {
-    id: "formosa", level: 1, cat: "beach",
+    id: "formosa", level: 1, cat: "beach", photos: ["img/formosa.jpg"],
     name: "Praia Formosa",
     area: "São Martinho",
     lat: 32.6382596, lng: -16.9497874,
@@ -71,16 +71,16 @@ const PLACES = [
     hours: "Always open",
   },
   {
-    id: "yellowcastle", level: 1, cat: "beach",
-    name: "Yellow Castle Praia",
+    id: "yellowcastle", level: 1, cat: "beach", photos: ["img/yellowcastle.jpg"],
+    name: "Forte de São Tiago Beach",
     area: "Old Town",
     lat: 32.6466719, lng: -16.8985478,
-    desc: "Small beach right below the yellow Forte de São Tiago at the end of the Old Town. Clear water, rocks to jump from and the most photogenic fort in the city in the background.",
+    desc: "Small bathing spot right below the yellow Forte de São Tiago at the end of the Old Town. Clear water, rocks to jump from and the most photogenic fort in the city in the background.",
     tip: "Bring water shoes – it's rocky.",
     hours: "Always open",
   },
   {
-    id: "numbertwo", level: 1, cat: "bar",
+    id: "numbertwo", level: 1, cat: "bar", photos: ["img/numbertwo.jpg"],
     name: "Bar Number Two",
     area: "Old Town",
     lat: 32.6477622, lng: -16.9011962,
@@ -89,7 +89,7 @@ const PLACES = [
     hours: "Daily from 5pm",
   },
   {
-    id: "reidaponcha", level: 1, cat: "bar",
+    id: "reidaponcha", level: 1, cat: "bar", photos: ["img/reidaponcha.jpg"],
     name: "Rei da Poncha",
     area: "City centre",
     lat: 32.6478852, lng: -16.9060718,
@@ -100,7 +100,7 @@ const PLACES = [
 
   // ---------------- LEVEL 2 ----------------
   {
-    id: "zebra", level: 2, cat: "sweet",
+    id: "zebra", level: 2, cat: "sweet", photos: ["img/zebra.jpg"],
     name: "Zebra Icecream",
     area: "City centre",
     lat: 32.6487647, lng: -16.9091029,
@@ -109,7 +109,7 @@ const PLACES = [
     hours: "Daily 12pm–10pm",
   },
   {
-    id: "maia", level: 2, cat: "cafe",
+    id: "maia", level: 2, cat: "cafe", photos: ["img/maia.jpg"],
     name: "Maia Coffee Shop",
     area: "City centre",
     lat: 32.6489796, lng: -16.9101402,
@@ -118,7 +118,7 @@ const PLACES = [
     hours: "Daily 9am–6pm",
   },
   {
-    id: "toco", level: 2, cat: "beach",
+    id: "toco", level: 2, cat: "beach", photos: ["img/toco.jpg"],
     name: "Praia do Toco",
     area: "East of Old Town",
     lat: 32.6471045, lng: -16.8955779,
@@ -127,7 +127,7 @@ const PLACES = [
     hours: "Always open",
   },
   {
-    id: "almirante", level: 2, cat: "beach",
+    id: "almirante", level: 2, cat: "beach", photos: ["img/almirante.jpg"],
     name: "Praia do Almirante Reis",
     area: "Old Town",
     lat: 32.6464862, lng: -16.9009611,
@@ -136,7 +136,7 @@ const PLACES = [
     hours: "Always open",
   },
   {
-    id: "vendavelha", level: 2, cat: "bar",
+    id: "vendavelha", level: 2, cat: "bar", photos: ["img/vendavelha.jpg"],
     name: "Venda Velha",
     area: "Old Town",
     lat: 32.6478069, lng: -16.9007364,
@@ -145,7 +145,7 @@ const PLACES = [
     hours: "Daily from 6pm",
   },
   {
-    id: "setemares", level: 2, cat: "cafe",
+    id: "setemares", level: 2, cat: "cafe", photos: ["img/setemares.jpg"],
     name: "Cafeteria Sete Mares",
     area: "West Funchal",
     lat: 32.6435589, lng: -16.9146699,
@@ -157,28 +157,22 @@ const PLACES = [
 
 /* ---------- Demo community (only without Firebase) ---------- */
 const DEMO_USERS = [
-  { name: "Sofia",  country: "🇪🇸", color: "#1D6FE8" },
-  { name: "Luca",   country: "🇮🇹", color: "#1E7FA8" },
-  { name: "Emma",   country: "🇫🇷", color: "#E5746A" },
-  { name: "Jonas",  country: "🇩🇪", color: "#5E7B3A" },
-  { name: "Ana",    country: "🇵🇱", color: "#8E2C48" },
-  { name: "Mats",   country: "🇳🇱", color: "#C8642E" },
-  { name: "Clara",  country: "🇦🇹", color: "#0E2A47" },
-  { name: "Niko",   country: "🇬🇷", color: "#3D8C8C" },
-];
+  { name: "Alexa", country: "", color: "#E5746A" },
+  { name: "Tom",   country: "", color: "#1E7FA8" },
+]
 
 // Per place: ratings (1–5), who has been there, and gallery captions.
 const DEMO_ACTIVITY = {
-  gaudeamus:    { ratings: [5,4,5,4,5,4], visitors: ["Sofia","Luca","Emma","Jonas","Ana","Clara"], captions: ["Study session ☕","Best nata!","Galão time","Before class"] },
-  caco:         { ratings: [5,5,4,5],     visitors: ["Sofia","Luca","Mats","Niko"],               captions: ["Bolo do caco 🤤","Prego no caco","Lunch break"] },
-  formosa:      { ratings: [5,5,5,4,5],   visitors: ["Sofia","Emma","Jonas","Ana","Mats"],        captions: ["Sunset 🌅","Beach day","Erasmus crew","Waves!"] },
-  yellowcastle: { ratings: [5,4,5,5],     visitors: ["Luca","Emma","Clara","Sofia"],              captions: ["The fort 💛","Cliff jump","So clear!"] },
-  numbertwo:    { ratings: [4,4,3,5],     visitors: ["Jonas","Ana","Luca","Niko"],                captions: ["Friday night","Cheers 🍻"] },
-  reidaponcha:  { ratings: [5,5,4,5,5],   visitors: ["Sofia","Luca","Emma","Jonas","Mats"],       captions: ["First poncha!","Maracujá 🍹","Saúde!","Team poncha"] },
-  zebra:        { ratings: [5,4],         visitors: ["Emma","Ana"],                                captions: ["Passion fruit 🍦"] },
-  maia:         { ratings: [4,5,4],       visitors: ["Sofia","Clara","Luca"],                      captions: ["Flat white","Brunch 🥞"] },
-  toco:         { ratings: [5],           visitors: ["Sofia"],                                     captions: ["Hidden gem 🤫"] },
-  almirante:    { ratings: [4,4,5],       visitors: ["Luca","Jonas","Emma"],                       captions: ["Quick swim","Cable car view"] },
-  vendavelha:   { ratings: [5,5],         visitors: ["Sofia","Luca"],                              captions: ["Tangerina!"] },
-  setemares:    { ratings: [],            visitors: [],                                            captions: [] },
+  gaudeamus:    { ratings: [5, 4], visitors: ["Alexa", "Tom"], captions: ["Coffee before class ☕", "Best nata!"] },
+  caco:         { ratings: [5],    visitors: ["Tom"],          captions: ["Bolo do caco 🤤"] },
+  formosa:      { ratings: [5, 5], visitors: ["Alexa", "Tom"], captions: ["Sunset 🌅", "Beach day"] },
+  yellowcastle: { ratings: [4],    visitors: ["Alexa"],        captions: ["The fort 💛"] },
+  numbertwo:    { ratings: [4],    visitors: ["Tom"],          captions: ["Poncha time 🍹"] },
+  reidaponcha:  { ratings: [5, 4], visitors: ["Alexa", "Tom"], captions: ["Maracujá!", "Saúde!"] },
+  zebra:        { ratings: [5],    visitors: ["Alexa"],        captions: ["Passion fruit 🍦"] },
+  maia:         { ratings: [],     visitors: [],               captions: [] },
+  toco:         { ratings: [],     visitors: [],               captions: [] },
+  almirante:    { ratings: [4],    visitors: ["Tom"],          captions: ["Quick swim"] },
+  vendavelha:   { ratings: [],     visitors: [],               captions: [] },
+  setemares:    { ratings: [],     visitors: [],               captions: [] },
 };

@@ -662,3 +662,8 @@ html[data-theme="dark"] .mq-pin { box-shadow: inset 0 1px 0 rgba(255,255,255,.3)
 
 a.ph-credit { text-decoration: none; }
 .ph-credit { max-width: calc(100% - 12px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* place header with own photos */
+.gallery-hero:has(.ph-solo) { grid-template-columns: 1fr; grid-template-rows: 1fr; height: 260px; }
+.gallery-hero:has(.ph-duo) { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; height: 230px; }
+.gallery-hero .ph-solo, .gallery-hero .ph-duo { grid-row: auto; }

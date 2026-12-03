@@ -859,7 +859,7 @@
     document.querySelectorAll(`[data-thumb="${p.id}"]`).forEach((el) => (el.innerHTML = thumbHTML(p)));
   }
   function wantPhotos(p) {
-    if ((p.photos || []).length >= 3) return; // own photos are enough
+    if ((p.photos || []).length) return; // own photos are used, no automatic guesses
     if (usePlacePhotos() && !gPhotos[p.id]) loadPlacePhotos(p).then(() => refreshPlacePictures(p));
     if (useCommons() && !cPhotos[p.id]) loadCommonsPhotos(p).then(() => refreshPlacePictures(p));
   }
@@ -882,6 +882,10 @@
   }
   function heroHTML(p) {
     const photos = placePhotos(p);
+    const credit = (ph) => ph.credit ? (ph.link ? `<a class="ph-credit" href="${esc(ph.link)}" target="_blank" rel="noopener nofollow">${esc(ph.credit)}</a>` : `<span class="ph-credit">${esc(ph.credit)}</span>`) : "";
+    // fewer than 3 real photos: show them big instead of filling up with illustrations
+    if (photos.length === 1) return `<div class="ph ph-solo"><img src="${esc(photos[0].src)}" alt="${esc(p.name)}" data-fallback>${credit(photos[0])}</div>`;
+    if (photos.length === 2) return photos.map((ph) => `<div class="ph ph-duo"><img src="${esc(ph.src)}" alt="${esc(p.name)}" data-fallback>${credit(ph)}</div>`).join("");
     return [0, 1, 2].map((i) => photos[i]
       ? `<div class="ph"><img src="${esc(photos[i].src)}" alt="${esc(p.name)}" loading="lazy" data-fallback>${photos[i].credit ? (photos[i].link ? `<a class="ph-credit" href="${esc(photos[i].link)}" target="_blank" rel="noopener nofollow">${esc(photos[i].credit)}</a>` : `<span class="ph-credit">${esc(photos[i].credit)}</span>`) : ""}</div>`
       : `<div class="ph">${placeArt(p, i)}</div>`).join("");
