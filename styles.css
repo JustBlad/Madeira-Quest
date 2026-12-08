@@ -667,3 +667,15 @@ a.ph-credit { text-decoration: none; }
 .gallery-hero:has(.ph-solo) { grid-template-columns: 1fr; grid-template-rows: 1fr; height: 260px; }
 .gallery-hero:has(.ph-duo) { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; height: 230px; }
 .gallery-hero .ph-solo, .gallery-hero .ph-duo { grid-row: auto; }
+
+/* intro */
+.intro { display: grid; gap: 12px; text-align: left; margin: 14px 0 18px; }
+.intro-step { display: flex; gap: 12px; align-items: center; }
+.intro-step b { display: block; font-size: 15px; }
+.intro-step b em { font-style: normal; color: var(--sun-600); margin-left: 4px; }
+.intro-step small { display: block; color: var(--ink-2); font-size: 13px; line-height: 1.4; }
+.how-link { color: var(--orange); font-weight: 600; text-decoration: none; white-space: nowrap; }
+/* group heads */
+.level-head h2 { gap: 10px; }
+.level-head h2 > span:last-child { display: flex; flex-direction: column; }
+.lvl-sub { font-size: 12.5px; font-weight: 500; color: var(--muted); }

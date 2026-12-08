@@ -963,7 +963,7 @@
       <div class="place-body">
         <div class="place-head">
           <div>
-            <div class="place-cat">${c.label} · ${esc(p.area)} · Level ${p.level}</div>
+            <div class="place-cat">${c.label} · ${esc(p.area)} · ${p.level === 1 ? "Must-see" : "Hidden gem"}</div>
             <div class="place-rating">${count ? `<b>${avg.toFixed(1)}</b>${starsHTML(avg)}<small>(${count})</small>` : `<small>No ratings yet</small>`}</div>
           </div>
           <div class="place-dist"><b id="distVal">${fmtDist(d)}</b><small id="distSub">${walkMin(d) || "Distance"}</small></div>
@@ -1091,12 +1091,14 @@
   function renderQuests() {
     const total = PLACES.length, visited = PLACES.filter((p) => isVisited(p.id)).length;
     const st = streak(), wk = weekVisits(), l1 = level1Done();
+    const GROUPS = { 1: { name: "Must-sees", sub: "The classics you should know", icon: "star", color: "var(--orange)" },
+                     2: { name: "Hidden gems", sub: "Less obvious favourites", icon: "sprout", color: "#5E7B3A" } };
     const levelBlock = (lvl) => {
       const list = PLACES.filter((p) => p.level === lvl);
       const done = list.filter((p) => isVisited(p.id)).length;
       const locked = CONFIG.lockLevels && lvl > 1 && l1 < CONFIG.level2Unlock;
       return `<div class="level ${locked ? "locked" : ""}">
-        <div class="level-head"><h2><span class="level-badge">${locked ? ic("lock", "ic-sm") : lvl}</span>Level ${lvl}</h2><small>${done}/${list.length}</small></div>
+        <div class="level-head"><h2>${tile(locked ? "lock" : GROUPS[lvl].icon, locked ? "var(--tile-off)" : GROUPS[lvl].color)}<span>${GROUPS[lvl].name}<small class="lvl-sub">${GROUPS[lvl].sub}</small></span></h2><small>${done}/${list.length}</small></div>
         ${locked
           ? `<div class="level-lock">${ic("lock")}<span><b>${plural(CONFIG.level2Unlock - l1, "more place", "more places")}</b> from Level 1 to unlock</span></div>`
           : `<div class="progress dark" style="margin-bottom:12px"><i style="width:${(done / list.length) * 100}%"></i></div>`}
@@ -1111,7 +1113,7 @@
         }).join("")}</div></div>`;
     };
     $("#view-quests").innerHTML = `
-      <div class="page-head"><h1>Your quests</h1><p>Visit places, collect points, keep your weekly streak.</p></div>
+      <div class="page-head"><h1>Your quests</h1><p>Visit places, collect points, keep your weekly streak. <a href="#" class="how-link" data-intro>How it works</a></p></div>
       <div class="page-pad">
         <div class="hero-card">
           <div class="hc-label">Places discovered</div>
@@ -1184,6 +1186,7 @@
         <div class="section-title">Settings</div>
         <div class="settings">
           <button id="geoSet"><span>${ic("pin")} Location ${userPos ? "on" : "– turn on"}</span><span>${ic(userPos ? "check" : "arrow")}</span></button>
+          <button data-intro><span>${ic("bulb")} How it works</span><span>${ic("arrow")}</span></button>
           <button id="renameSet"><span>${ic("pencil")} Change name</span><span>${ic("arrow")}</span></button>
           <button id="resetSet" class="danger"><span>${ic("trash")} Reset progress</span><span>${ic("arrow")}</span></button>
         </div>
@@ -1208,6 +1211,21 @@
         localStorage.removeItem(STORE_KEY); location.hash = ""; location.reload();
       };
     };
+  }
+
+  // ---------- "How it works" intro ----------
+  function showIntro(then) {
+    const step = (icon, color, title, text) => `<div class="intro-step">${tile(icon, color, "lg")}<div><b>${title}</b><small>${text}</small></div></div>`;
+    openModal(`<h2>How it works</h2>
+      <div class="intro">
+        ${step("camera", "var(--orange)", `Visit &amp; snap a photo <em>+${CONFIG.points.visit}</em>`, "Go to a place and upload a photo – that unlocks everyone else's pictures there.")}
+        ${step("star", "#E7A417", `Rate it honestly <em>+${CONFIG.points.rating}</em>`, "Only people who were there can rate, so the stars stay real.")}
+        ${step("flame", "#E5746A", "Keep your weekly streak", "Visit at least 1 place every week (Mon–Sun) to keep it going.")}
+        ${step("trophy", "#0E2A47", "Climb the leaderboard", "Points decide your rank in the group. Check it under Profile.")}
+      </div>
+      <div class="btns"><button class="btn btn-primary btn-block" id="introOk">Got it – let's go</button></div>`);
+    $("#modal").onclick = null; // must tap the button
+    $("#introOk").onclick = () => { state.introSeen = true; save(); closeModal(); if (then) then(); };
   }
 
   // ---------- Router ----------
@@ -1242,6 +1260,7 @@
 
   function boot() {
     applyTheme();
+    document.addEventListener("click", (e) => { const t = e.target.closest("[data-intro]"); if (t) { e.preventDefault(); showIntro(); } });
     // broken images (e.g. a missing photo file) simply disappear – no inline handlers needed (CSP)
     document.addEventListener("error", (e) => { const t = e.target; if (t && t.matches && t.matches("img[data-fallback]")) t.remove(); }, true);
     $("#obLogo").innerHTML = LOGO;
@@ -1256,7 +1275,7 @@
       buildDemoCommunity();
     }
 
-    if (state.user) { startApp(); return; }
+    if (state.user) { startApp(); if (!state.introSeen) setTimeout(() => showIntro(), 600); return; }
 
     $("#onboarding").hidden = false;
     const go = () => {
@@ -1267,11 +1286,11 @@
       save();
       location.hash = "#/map";
       startApp();
-      setTimeout(() => {
+      setTimeout(() => showIntro(() => setTimeout(() => {
         openModal(`<div class="m-ic">${ic("pin")}</div><h2>Allow location?</h2><p>We'll show how far away each place is, and we can mark your visits as <b>verified on site</b>.</p><div class="btns"><button class="btn btn-primary btn-block" id="geoYes">Allow location</button><button class="btn btn-outline btn-block" id="geoNo">Later</button></div>`);
         $("#geoYes").onclick = () => { closeModal(); startGeo(true); };
         $("#geoNo").onclick = () => { closeModal(); state.geoAsked = true; save(); };
-      }, 500);
+      }, 250)), 500);
     };
     $("#obStart").onclick = go;
     $("#obName").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
