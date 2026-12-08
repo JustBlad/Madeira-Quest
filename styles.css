@@ -687,3 +687,69 @@ a.ph-credit { text-decoration: none; }
 .rank-card > .ic { margin-left: auto; color: var(--muted); }
 .pill-score .lv { font-size: 12px; font-weight: 700; color: #fff; background: var(--orange); padding: 2px 6px; border-radius: 6px 2px 6px 2px; margin-right: 2px; }
 .ab-tag { opacity: .6; white-space: nowrap; }
+
+/* =========================================================
+   VERSION B – game juice (only html[data-variant="B"])
+   ========================================================= */
+@keyframes floatUp { 0% { opacity: 0; transform: translate(-50%, 0) scale(.6); } 15% { opacity: 1; transform: translate(-50%, -14px) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -90px) scale(1); } }
+.float-pts { position: absolute; z-index: 3000; pointer-events: none; font-weight: 800; font-size: 26px; color: var(--sun-600);
+  text-shadow: 0 2px 0 #fff, 0 3px 10px rgba(0,0,0,.25); animation: floatUp 1.3s cubic-bezier(.2,.8,.3,1) forwards; }
+html[data-theme="dark"] .float-pts { text-shadow: 0 2px 10px rgba(0,0,0,.6); }
+
+@keyframes bump { 0% { transform: scale(1); } 30% { transform: scale(1.25); } 60% { transform: scale(.95); } 100% { transform: scale(1); } }
+.pill-score.bump { animation: bump .6s ease; box-shadow: 0 0 0 4px rgba(255,194,61,.45), var(--shadow); }
+.pill-score .pts { font-weight: 800; }
+
+/* level card: animated gradient + shimmering XP bar */
+@keyframes heroShift { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+html[data-variant="B"] .hero-card { background: linear-gradient(120deg, #0E2A47, #1D4F9A, #1D6FE8, #1D4F9A, #0E2A47); background-size: 200% 100%; animation: heroShift 8s linear infinite; position: relative; overflow: hidden; }
+html[data-variant="B"] .hero-card .hc-label { font-size: 14px; letter-spacing: .02em; text-transform: uppercase; color: var(--sun); }
+@keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+@keyframes growBar { from { width: 0; } }
+html[data-variant="B"] .progress > i { position: relative; overflow: hidden; animation: growBar 1s cubic-bezier(.2,.8,.3,1); }
+html[data-variant="B"] .progress > i::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent); animation: shimmer 2.2s ease-in-out infinite; }
+html[data-variant="B"] .hero-card .progress { height: 12px; }
+
+/* streak flame flickers, timer ticks */
+@keyframes flicker { 0%, 100% { transform: scale(1) rotate(0); } 25% { transform: scale(1.08) rotate(-3deg); } 50% { transform: scale(.96) rotate(2deg); } 75% { transform: scale(1.05) rotate(-1deg); } }
+html[data-variant="B"] .mini-card .mc-ic .itile { animation: flicker 2.4s ease-in-out infinite; }
+html[data-variant="B"] .mini-card + .mini-card .mc-ic .itile { animation: none; }
+@keyframes tick { 0%, 90%, 100% { transform: rotate(0); } 93% { transform: rotate(-10deg); } 96% { transform: rotate(10deg); } }
+html[data-variant="B"] .challenge .itile { animation: tick 2s ease-in-out infinite; }
+
+/* rank card shine */
+@keyframes shine { 0% { left: -60%; } 60%, 100% { left: 130%; } }
+html[data-variant="B"] .rank-card { position: relative; overflow: hidden; border-color: #F5D27A; background: linear-gradient(135deg, var(--surface), color-mix(in srgb, var(--sun) 14%, var(--surface))); }
+html[data-variant="B"] .rank-card::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent); animation: shine 3.5s ease-in-out infinite; }
+
+/* +5 chips in the list pulse gently, unvisited map pins bob */
+@keyframes softPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+html[data-variant="B"] .pr-state:not(.done) { background: color-mix(in srgb, var(--sun) 25%, var(--surface)); color: var(--sun-600); font-weight: 800; animation: softPulse 2s ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+html[data-variant="B"] .mq-marker:not(.visited):not(.locked) .mq-pin, html[data-variant="B"] .mq-marker:not(.visited):not(.locked) .mq-pin-ic { animation: bob 2.6s ease-in-out infinite; }
+html[data-variant="B"] .leader-row:nth-child(1) .rank { color: #E7A417; }
+
+/* level-up modal: rays + big badge */
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes popIn { 0% { transform: scale(0) rotate(-20deg); } 70% { transform: scale(1.15) rotate(4deg); } 100% { transform: scale(1) rotate(0); } }
+.lvl-modal .modal-card { overflow: hidden; }
+.lvl-burst { position: relative; width: 140px; height: 140px; margin: 0 auto 6px; display: grid; place-items: center; }
+.lvl-burst .rays { position: absolute; inset: -40px; background: repeating-conic-gradient(rgba(255,194,61,.35) 0 12deg, transparent 12deg 30deg); border-radius: 50%; animation: spin 9s linear infinite;
+  -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%); mask: radial-gradient(circle, #000 30%, transparent 70%); }
+.lvl-burst .itile.xl { width: 96px; height: 96px; border-radius: 28px 9px 28px 9px; animation: popIn .7s cubic-bezier(.2,1.6,.4,1) both; }
+.lvl-burst .itile.xl .ic { width: 50px; height: 50px; }
+.lvl-num { position: absolute; right: 14px; bottom: 14px; min-width: 34px; height: 34px; border-radius: 10px 3px 10px 3px; background: var(--orange); color: #fff; font-weight: 800; font-size: 18px; display: grid; place-items: center; box-shadow: 0 3px 0 var(--blue-deep); animation: popIn .7s .25s cubic-bezier(.2,1.6,.4,1) both; }
+.lvl-kicker { font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--sun-600); }
+.lvl-modal h2 { font-size: 28px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-variant="B"] * { animation: none !important; }
+  .float-pts { display: none; }
+}
+
+.demo-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabbar-h) + var(--safe-b) + 8px); z-index: 1400;
+  display: flex; gap: 10px; align-items: center; padding: 6px 8px 6px 12px; border-radius: 12px 4px 12px 4px; background: #14202B; color: #fff; font-size: 12.5px; box-shadow: var(--shadow-lg); white-space: nowrap; }
+.demo-bar a { color: #fff; background: rgba(255,255,255,.15); padding: 5px 9px; border-radius: 8px 3px 8px 3px; text-decoration: none; font-weight: 600; }
+.sheet-open ~ .demo-bar, body:has(.sheet.open) .demo-bar { display: none; }
+.demo-bar { font-size: 11px; gap: 6px; padding: 4px 5px 4px 9px; opacity: .92; }
+.demo-bar a { padding: 3px 7px; }

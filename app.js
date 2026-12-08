@@ -10,8 +10,11 @@
   "use strict";
 
   // ---------- State ----------
-  const STORE_KEY = "madeiraQuest.v1";
-  const LIVE = typeof FIREBASE_CONFIG !== "undefined" && !!FIREBASE_CONFIG.apiKey;
+  // ?demo=1 → playable demo: no Firebase (nothing reaches the real database / A/B stats),
+  // example students, separate local storage so it never mixes with a real profile.
+  const DEMO = new URLSearchParams(location.search).get("demo") === "1";
+  const STORE_KEY = DEMO ? "madeiraQuest.demo.v1" : "madeiraQuest.v1";
+  const LIVE = !DEMO && typeof FIREBASE_CONFIG !== "undefined" && !!FIREBASE_CONFIG.apiKey;
   const FB_VERSION = "10.12.2";
 
   const defaultState = () => ({
@@ -145,11 +148,31 @@
     if (now.n <= before.n) return false;
     setTimeout(() => {
       confetti();
-      openModal(`<div class="m-ic">${ic("award")}</div><h2>Level ${now.n}: ${now.name}!</h2><p>You levelled up.${now.to ? ` ${now.to - myPoints()} more points to <b>${now.nextName}</b>.` : " That's the highest level – legend!"}</p><div class="btns"><button class="btn btn-primary btn-block" id="lvlOk">Nice!</button></div>`);
+      openModal(`<div class="lvl-burst"><div class="rays"></div>${tile("award", "#E7A417", "xl")}<span class="lvl-num">${now.n}</span></div><div class="lvl-kicker">Level up!</div><h2>${now.name}</h2><p>You levelled up.${now.to ? ` ${now.to - myPoints()} more points to <b>${now.nextName}</b>.` : " That's the highest level – legend!"}</p><div class="btns"><button class="btn btn-primary btn-block" id="lvlOk">Nice!</button></div>`);
+      $("#modal").classList.add("lvl-modal");
       $("#lvlOk").onclick = closeModal;
     }, 700);
     return true;
   }
+  // ---------- B: game juice (floating points, count-ups) ----------
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function floatPoints(text, from) {
+    if (!GAME) return;
+    const el = document.createElement("div");
+    el.className = "float-pts"; el.textContent = text;
+    const r = from && from.getBoundingClientRect ? from.getBoundingClientRect() : null, app = $("#app").getBoundingClientRect();
+    el.style.left = (r ? r.left + r.width / 2 - app.left : app.width / 2) + "px";
+    el.style.top = (r ? r.top - app.top : app.height / 2) + "px";
+    $("#app").appendChild(el); setTimeout(() => el.remove(), 1400);
+  }
+  function countUp(el, from, to, ms = 900) {
+    if (!el || reduceMotion || from === to) { if (el) el.textContent = to; return; }
+    const t0 = performance.now();
+    const step = (t) => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  let shownPoints = null; // last points value the user saw (for count-ups)
+
   function rankInfo() {
     const board = community.users.map((x) => ({ ...x })).concat([{ name: state.user.name, color: state.user.color, points: myPoints(), me: true }])
       .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
@@ -320,7 +343,7 @@
     m.onclick = (e) => { if (e.target === m) closeModal(); };
     return m;
   }
-  function closeModal() { const m = $("#modal"); m.hidden = true; m.innerHTML = ""; }
+  function closeModal() { $("#modal").classList.remove("lvl-modal"); const m = $("#modal"); m.hidden = true; m.innerHTML = ""; }
   const modalOpen = () => !$("#modal").hidden;
   function confetti() {
     const c = document.createElement("div"); c.className = "confetti";
@@ -1038,6 +1061,7 @@
     if (rs) rs.onclick = (e) => {
       const b = e.target.closest("button"); if (!b) return;
       const first = !state.ratings[id], lvlBefore = playerLevel();
+      if (first) floatPoints(`+${CONFIG.points.rating}`, b);
       state.ratings[id] = +b.dataset.v;
       save(); pushRating(id); refreshMarkers(); updateScore();
       keepScroll("#view-place", () => renderPlace(id, true));
@@ -1115,6 +1139,7 @@
         catch (err) { console.warn(err); toast("Saved on your phone – sharing failed. We'll retry next time you open the app."); }
       }
       closeModal(); confetti(); refreshMarkers(); updateScore();
+      floatPoints(`+${pts}`, $("#scorePill"));
       renderPlace(id);
       if (wasL2Locked && level1Done() >= CONFIG.level2Unlock) {
         setTimeout(() => {
@@ -1169,7 +1194,7 @@
       <div class="page-pad">
         <div class="hero-card">
           <div class="hc-label">Level ${lv.n} · ${lv.name}</div>
-          <div class="hc-big">${pts}<small> points</small></div>
+          <div class="hc-big"><span id="heroPts">${shownPoints ?? pts}</span><small> points</small></div>
           <div class="progress"><i style="width:${lv.to ? ((pts - lv.from) / (lv.to - lv.from)) * 100 : 100}%"></i></div>
           <div class="hc-row"><span>${lv.to ? `${lv.to - pts} to ${lv.nextName}` : "Max level!"}</span><span>${visited}/${total} places</span></div>
         </div>
@@ -1192,6 +1217,7 @@
         ${levelBlock(1)}
         ${levelBlock(2)}
       </div>`;
+    countUp($("#heroPts"), shownPoints ?? pts, pts); shownPoints = pts;
   }
 
   // ---------- Profile page ----------
@@ -1285,7 +1311,12 @@
   // ---------- Router ----------
   function updateScore() {
     $("#scorePill").hidden = !GAME;
-    if (GAME) $("#scorePill").innerHTML = `<span class="lv">Lv ${playerLevel().n}</span>${ic("star", "ic-fill")}${myPoints()}`;
+    if (!GAME) return;
+    const pts = myPoints(), pill = $("#scorePill"), prev = pill.dataset.pts == null ? pts : +pill.dataset.pts;
+    pill.innerHTML = `<span class="lv">Lv ${playerLevel().n}</span>${ic("star", "ic-fill")}<b class="pts">${prev}</b>`;
+    pill.dataset.pts = pts;
+    if (pts > prev) { pill.classList.remove("bump"); void pill.offsetWidth; pill.classList.add("bump"); countUp(pill.querySelector(".pts"), prev, pts); }
+    else pill.querySelector(".pts").textContent = pts;
   }
   function show(viewId) { ["view-map", "view-place", "view-quests", "view-profile"].forEach((v) => ($("#" + v).hidden = v !== viewId)); }
   function route() {
@@ -1301,7 +1332,16 @@
   }
 
   // ---------- Boot ----------
+  function demoBar() {
+    if (!DEMO || $("#demoBar")) return;
+    const other = state.variant === "A" ? "B" : "A";
+    const bar = document.createElement("div"); bar.id = "demoBar"; bar.className = "demo-bar";
+    bar.innerHTML = `<b>Demo · Version ${state.variant}</b><a href="?demo=1&ab=${other}">Switch to ${other}</a><a href="#" id="demoReset">Restart</a>`;
+    document.body.appendChild(bar);
+    $("#demoReset").onclick = (e) => { e.preventDefault(); try { localStorage.removeItem(STORE_KEY); } catch (x) { /* ignore */ } location.href = `?demo=1&ab=${state.variant}`; };
+  }
   function startApp() {
+    demoBar();
     if (!GAME) { const t = document.querySelector('.tabbar a[data-tab="quests"]'); if (t) { t.querySelector("span:last-child").textContent = "Places"; const it = t.querySelector(".itile"); if (it) it.innerHTML = ic("pin"); } }
     $("#onboarding").hidden = true;
     $("#tabbar").hidden = false;
