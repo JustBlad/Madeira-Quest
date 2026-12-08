@@ -9,6 +9,7 @@
 const CONFIG = {
   center: [32.6485, -16.9065],   // Funchal centre
   zoom: 15,
+  requireOnSite: true,          // photos can only be uploaded at the place (not in the ?demo=1 demo)
   checkinRadius: 200,            // metres: how close you must be for a "verified" visit
   lockLevels: false,             // true = Level 2 only opens after some Level 1 places
   level2Unlock: 3,               // Version B: Must-sees needed to unlock the Hidden gems

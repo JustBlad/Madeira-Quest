@@ -599,9 +599,23 @@
       if (el && p) { el.textContent = fmtDist(distTo(p)); $("#distSub").textContent = walkMin(distTo(p)) || "Distance"; updateGpsState(p); }
     }
   }
+  // Uploads only on site (CONFIG.requireOnSite). The playable demo (?demo=1) skips this so it can be tried anywhere.
+  const STRICT = !!CONFIG.requireOnSite && !DEMO;
   function updateGpsState(p) {
     const el = $("#gpsState"); if (!el) return;
     const d = distTo(p);
+    const btn = $("#uploadBtn");
+    if (STRICT && btn) {
+      const here = d != null && d <= CONFIG.checkinRadius;
+      btn.disabled = !here;
+      btn.classList.toggle("is-off", !here);
+      btn.innerHTML = here ? `${ic("camera")} Upload photo` : d == null ? `${ic("pin")} Turn on location to upload` : `${ic("nav")} Get closer – ${fmtDist(d)} away`;
+      if (d == null) { btn.disabled = false; btn.onclick = () => startGeo(true); }
+      else btn.onclick = here ? () => { pendingUpload = p.id; const fi = $("#fileInput"); fi.value = ""; fi.click(); } : null;
+      el.className = "gps-state" + (here ? " ok" : "");
+      el.innerHTML = here ? `${ic("check")} You're here – go ahead!` : d == null ? "Photos can only be uploaded at the place itself." : `Photos can only be uploaded within ${CONFIG.checkinRadius} m of the place.`;
+      return;
+    }
     if (d == null) {
       el.className = "gps-state";
       el.innerHTML = `${ic("pin")} <a href="#" id="gpsAsk" style="text-decoration:underline">Turn on location</a> to verify your visit on site`;
@@ -1111,8 +1125,13 @@
     try { data = await compressImage(file, LIVE ? 800 : 1000, LIVE ? 0.68 : 0.72); } catch (err) { toast(err.message); return; }
     const p = byId(id);
     let fix = null;
-    if (state.geoAsked) { toast("Checking your location…"); fix = await freshFix(); }
+    if (state.geoAsked || STRICT) { toast("Checking your location…"); fix = await freshFix(); }
     const check = onSiteCheck(p, fix, file), verified = check.ok;
+    if (STRICT && !verified) {
+      openModal(`<div class="m-ic">${ic("pin")}</div><h2>Not on site</h2><p>${esc(check.reason.replace(/ – saved without on-site check\./, "."))}</p><p>You can only upload a photo while you're at <b>${esc(p.name)}</b> (within ${CONFIG.checkinRadius} m), with a photo taken today.</p><div class="btns"><button class="btn btn-primary btn-block" id="nsOk">OK</button></div>`);
+      $("#nsOk").onclick = closeModal;
+      return;
+    }
     const pts = CONFIG.points.visit;
     openModal(`
       <img class="preview" src="${data}" alt="Preview">

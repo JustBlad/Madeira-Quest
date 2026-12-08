@@ -753,3 +753,6 @@ html[data-variant="B"] .leader-row:nth-child(1) .rank { color: #E7A417; }
 .sheet-open ~ .demo-bar, body:has(.sheet.open) .demo-bar { display: none; }
 .demo-bar { font-size: 11px; gap: 6px; padding: 4px 5px 4px 9px; opacity: .92; }
 .demo-bar a { padding: 3px 7px; }
+
+.btn.is-off, .btn:disabled { background: var(--bg-soft) !important; color: var(--muted) !important; box-shadow: 0 3px 0 var(--line) !important; cursor: default; }
+.btn.is-off .ic { background: transparent; }
