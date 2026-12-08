@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Madeira Quest – A/B results</title>
+<style>
+  :root { --ink: #14202B; --muted: #6b7684; --line: #E1E7EF; --a: #8590A0; --b: #1D6FE8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #F6F8FB; color: var(--ink); }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  p.sub { margin: 0 0 18px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  th, td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: 13px; color: var(--muted); font-weight: 600; background: #FAFBFD; }
+  td small { display: block; color: var(--muted); font-size: 12px; }
+  .A { color: var(--a); } .B { color: var(--b); }
+  .bar { height: 6px; border-radius: 3px; background: currentColor; margin-top: 4px; margin-left: auto; }
+  .note { font-size: 13px; color: var(--muted); line-height: 1.5; margin-top: 16px; }
+  button { margin-top: 16px; padding: 10px 16px; border-radius: 10px; border: 0; background: var(--b); color: #fff; font-weight: 600; cursor: pointer; }
+  #status { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>A/B results</h1>
+  <p class="sub"><b class="A">A</b> = no gamification · <b class="B">B</b> = points, levels, leaderboard, streak · <span id="status">loading…</span></p>
+  <table id="tbl"></table>
+  <button id="csv" hidden>Download CSV (one row per user)</button>
+  <p class="note">
+    Counts only people who opened the app after the A/B test started (users with a known version).
+    “Active” = uploaded at least one photo. “Returning” = visited places in 2 or more different weeks.
+    Small groups give noisy numbers – don't over-interpret differences of 1–2 people.
+  </p>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="data.js"></script>
+<script>
+(async () => {
+  const $ = (s) => document.querySelector(s);
+  try {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    await firebase.auth().signInAnonymously();
+    const db = firebase.firestore();
+    const [us, vs, rs] = await Promise.all(["users", "visits", "ratings"].map((c) => db.collection(c).get()));
+    const users = {};
+    us.forEach((d) => { const x = d.data(); users[d.id] = { uid: d.id, name: x.name, variant: x.variant || "?", visits: [], ratings: 0 }; });
+    vs.forEach((d) => { const x = d.data(); (users[x.uid] = users[x.uid] || { uid: x.uid, name: x.name, variant: "?", visits: [], ratings: 0 }).visits.push(x); });
+    rs.forEach((d) => { const x = d.data(); if (users[x.uid]) users[x.uid].ratings++; });
+    const week = (ts) => { const d = new Date(ts); const day = (d.getDay() + 6) % 7; d.setDate(d.getDate() - day); d.setHours(0, 0, 0, 0); return d.getTime(); };
+    const groups = { A: [], B: [] };
+    Object.values(users).forEach((u) => { if (groups[u.variant]) groups[u.variant].push(u); });
+    const m = (list) => {
+      const n = list.length, active = list.filter((u) => u.visits.length);
+      const visits = list.reduce((s, u) => s + u.visits.length, 0);
+      const verified = list.reduce((s, u) => s + u.visits.filter((v) => v.verified).length, 0);
+      const ratings = list.reduce((s, u) => s + u.ratings, 0);
+      const returning = list.filter((u) => new Set(u.visits.map((v) => week(v.ts))).size >= 2).length;
+      return { n, active: active.length, visits, perUser: n ? visits / n : 0, perActive: active.length ? visits / active.length : 0,
+               ratingsPerUser: n ? ratings / n : 0, verified: visits ? verified / visits : 0, returning: n ? returning / n : 0, activeRate: n ? active.length / n : 0 };
+    };
+    const A = m(groups.A), B = m(groups.B);
+    const pct = (x) => (x * 100).toFixed(0) + " %", num = (x) => x.toFixed(2);
+    const rows = [
+      ["Users", A.n, B.n, String],
+      ["Active users (≥ 1 photo)", A.activeRate, B.activeRate, pct, `${A.active} / ${B.active}`],
+      ["Places visited per user", A.perUser, B.perUser, num],
+      ["Places per active user", A.perActive, B.perActive, num],
+      ["Ratings per user", A.ratingsPerUser, B.ratingsPerUser, num],
+      ["Visits verified on site", A.verified, B.verified, pct],
+      ["Returning (≥ 2 weeks)", A.returning, B.returning, pct],
+    ];
+    $("#tbl").innerHTML = `<tr><th>Metric</th><th class="A">A · plain</th><th class="B">B · gamified</th></tr>` + rows.map(([label, a, b, f, extra]) => {
+      const max = Math.max(a, b) || 1, bar = (v, c) => `<div class="bar ${c}" style="width:${(v / max) * 100}%"></div>`;
+      return `<tr><td>${label}${extra ? `<small>${extra}</small>` : ""}</td><td class="A">${f(a)}${f !== String ? bar(a, "A") : ""}</td><td class="B">${f(b)}${f !== String ? bar(b, "B") : ""}</td></tr>`;
+    }).join("");
+    const unknown = Object.values(users).filter((u) => u.variant === "?").length;
+    $("#status").textContent = `updated ${new Date().toLocaleString()}` + (unknown ? ` · ${unknown} user(s) without version (before the test) not counted` : "");
+    const csv = [["uid", "version", "places_visited", "verified", "ratings", "weeks_active"].join(",")]
+      .concat(Object.values(users).map((u) => [u.uid, u.variant, u.visits.length, u.visits.filter((v) => v.verified).length, u.ratings, new Set(u.visits.map((v) => week(v.ts))).size].join(",")));
+    $("#csv").hidden = false;
+    $("#csv").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv.join("\n")], { type: "text/csv" })); a.download = "madeira-quest-ab.csv"; a.click(); };
+  } catch (e) { $("#status").textContent = "Error: " + e.message; console.error(e); }
+})();
+</script>
+</body>
+</html>

@@ -34,7 +34,8 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if signedIn();
       allow create, update: if signedIn() && request.auth.uid == userId
-        && data().keys().hasOnly(['name', 'color', 'points', 'visited', 'updatedAt'])
+        && data().keys().hasOnly(['name', 'color', 'points', 'visited', 'updatedAt', 'variant'])
+        && (!('variant' in data()) || data().variant in ['A', 'B'])
         && validName(data().name)
         && validColor(data().color)
         // informational only – the app recomputes everyone's points from visits + ratings

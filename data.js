@@ -11,7 +11,7 @@ const CONFIG = {
   zoom: 15,
   checkinRadius: 200,            // metres: how close you must be for a "verified" visit
   lockLevels: false,             // true = Level 2 only opens after some Level 1 places
-  level2Unlock: 4,               // Level-1 places needed to unlock Level 2
+  level2Unlock: 3,               // Version B: Must-sees needed to unlock the Hidden gems
   points: { visit: 5, rating: 1 },   // per visited place / per rating
   // Example students & photos for presentations.
   // Only used when NO Firebase config is set in firebase-config.js.

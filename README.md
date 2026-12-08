@@ -102,3 +102,14 @@ Für eine Erasmus-Gruppe reicht der aktuelle Schutz.
 
 ⚠️ Nach Änderungen an `firestore.rules`: in der Firebase-Konsole unter Firestore → Regeln neu einfügen und veröffentlichen.
 Neue Orte in `data.js` müssen auch in `placeIds()` in den Regeln ergänzt werden.
+
+## A/B-Test
+Jeder neue Nutzer bekommt beim ersten Öffnen per Zufall (50/50) fest eine Version:
+- **A – ohne Gamification:** Karte, Orte, Fotos (Galerie freischalten), Bewertungen. Keine Punkte, keine Rangliste, kein Streak, keine Level. Tab heißt „Places“.
+- **B – gamifiziert:** Punkte (5/Besuch, 1/Bewertung), Spieler-Level (Newcomer → Explorer → Local → Insider → Legend, mit Level-up-Animation),
+  Rangliste mit „X Punkte bis du Y überholst“, Wochen-Streak, und die „Hidden gems“ werden erst nach 3 „Must-sees“ freigeschaltet.
+
+Die Version steht unten im Profil („Version A/B“) und wird in Firebase beim Nutzer gespeichert (`users.variant`).
+**Auswertung:** `…/stats.html` – vergleicht aktive Nutzer, besuchte Orte, Bewertungen, verifizierte Besuche und Wiederkehrer pro Version, mit CSV-Export.
+**Zum Vorführen** eine Version erzwingen: `…/?ab=A` oder `…/?ab=B` (gilt dann für diesen Browser).
+⚠️ Dafür müssen die aktuellen `firestore.rules` in der Firebase-Konsole veröffentlicht sein (Feld `variant`).

@@ -26,6 +26,19 @@
   });
 
   let state = load();
+
+  // ---------- A/B test ----------
+  // A = no gamification (map, places, photos, ratings only)
+  // B = gamified (points, player levels, leaderboard, weekly streak, locked "Hidden gems")
+  // Random 50/50 on first visit, then fixed for this browser. Override for demos: ?ab=A or ?ab=B
+  (() => {
+    const forced = (new URLSearchParams(location.search).get("ab") || "").toUpperCase();
+    if (forced === "A" || forced === "B") state.variant = forced;
+    if (state.variant !== "A" && state.variant !== "B") state.variant = Math.random() < 0.5 ? "A" : "B";
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+  })();
+  const GAME = state.variant === "B";
+  document.documentElement.dataset.variant = state.variant;
   if (state.mapStyleV !== 3) { state.mapStyle = "dataviz"; state.mapStyleV = 3; } // default after style update: Light
   // ---------- Theme (auto / light / dark) ----------
   const darkMQ = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
@@ -73,7 +86,8 @@
   const byId = (id) => PLACES.find((p) => p.id === id);
   const isVisited = (id) => !!state.visits[id];
   const level1Done = () => PLACES.filter((p) => p.level === 1 && isVisited(p.id)).length;
-  const isUnlocked = (p) => !CONFIG.lockLevels || p.level === 1 || level1Done() >= CONFIG.level2Unlock;
+  const LOCK = GAME; // B: "Hidden gems" open after CONFIG.level2Unlock "Must-sees"
+  const isUnlocked = (p) => !LOCK || p.level === 1 || level1Done() >= CONFIG.level2Unlock;
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const safeColor = (c) => (/^#[0-9a-fA-F]{3,8}$/.test(c || "") ? c : "#999");
   const safeImg = (src) => (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(src || "") ? src : "");
@@ -117,6 +131,31 @@
   const myPoints = () =>
     Object.keys(state.visits).length * CONFIG.points.visit +
     Object.keys(state.ratings).filter((id) => state.visits[id]).length * CONFIG.points.rating;
+
+  // Player levels (B only)
+  const PLAYER_LEVELS = [[0, "Newcomer"], [10, "Explorer"], [25, "Local"], [45, "Insider"], [65, "Legend"]];
+  function playerLevel(pts = myPoints()) {
+    let i = 0; while (i + 1 < PLAYER_LEVELS.length && pts >= PLAYER_LEVELS[i + 1][0]) i++;
+    const next = PLAYER_LEVELS[i + 1];
+    return { n: i + 1, name: PLAYER_LEVELS[i][1], from: PLAYER_LEVELS[i][0], to: next ? next[0] : null, nextName: next ? next[1] : null };
+  }
+  function checkLevelUp(before) {
+    if (!GAME) return false;
+    const now = playerLevel();
+    if (now.n <= before.n) return false;
+    setTimeout(() => {
+      confetti();
+      openModal(`<div class="m-ic">${ic("award")}</div><h2>Level ${now.n}: ${now.name}!</h2><p>You levelled up.${now.to ? ` ${now.to - myPoints()} more points to <b>${now.nextName}</b>.` : " That's the highest level – legend!"}</p><div class="btns"><button class="btn btn-primary btn-block" id="lvlOk">Nice!</button></div>`);
+      $("#lvlOk").onclick = closeModal;
+    }, 700);
+    return true;
+  }
+  function rankInfo() {
+    const board = community.users.map((x) => ({ ...x })).concat([{ name: state.user.name, color: state.user.color, points: myPoints(), me: true }])
+      .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
+    const i = board.findIndex((b) => b.me);
+    return { board, rank: i + 1, above: board[i - 1] };
+  }
 
   // Weekly streak: weeks in a row (Mon–Sun) with at least one visited place
   function startOfWeek(at = new Date()) {
@@ -397,10 +436,11 @@
   const track = (pr) => { pendingWrites.add(pr); pr.finally(() => pendingWrites.delete(pr)); return pr; };
   function syncUser() {
     if (!db || !uid || !state.user || wiping) return;
-    track(db.collection("users").doc(uid).set({
-      name: state.user.name, color: state.user.color, points: myPoints(),
-      visited: Object.keys(state.visits).length, updatedAt: Date.now(),
-    }).catch((e) => console.warn("user sync", e)));
+    const doc = { name: state.user.name, color: state.user.color, points: myPoints(), visited: Object.keys(state.visits).length, updatedAt: Date.now() };
+    // "variant" needs the updated firestore.rules – if they are not published yet, save without it
+    track(db.collection("users").doc(uid).set({ ...doc, variant: state.variant })
+      .catch(() => db.collection("users").doc(uid).set(doc))
+      .catch((e) => console.warn("user sync", e)));
   }
   function pushVisit(placeId, photoData) { return track(pushVisitNow(placeId, photoData)); }
   async function pushVisitNow(placeId, photoData) {
@@ -766,7 +806,7 @@
       <div class="sheet-card">
         <div class="sheet-thumb ph" data-thumb="${p.id}">${thumbHTML(p)}</div>
         <div class="sheet-body">
-          <span class="tag ${visit ? "green" : !unlocked ? "grey" : ""}" style="align-self:flex-start">${visit ? ic("check", "ic-sm") + " Visited" : !unlocked ? ic("lock", "ic-sm") + " Level " + p.level : ic(c.icon, "ic-sm") + " " + c.label}</span>
+          <span class="tag ${visit ? "green" : !unlocked ? "grey" : ""}" style="align-self:flex-start">${visit ? ic("check", "ic-sm") + " Visited" : !unlocked ? ic("lock", "ic-sm") + " Hidden gem" : ic(c.icon, "ic-sm") + " " + c.label}</span>
           <div class="sheet-title">${esc(p.name)}</div>
           <div class="sheet-meta">${count ? `${starsHTML(avg)} <b style="color:var(--ink)">${avg.toFixed(1)}</b> (${count})` : "No ratings yet"} · ${fmtDist(d)}</div>
           <div class="sheet-social">${v.length ? `${avatarsHTML(v, 3)} ${plural(v.length, "student has", "students have")} been here` : ic("sprout") + " Be the first one here!"}</div>
@@ -926,7 +966,7 @@
 
     let action;
     if (!unlocked) {
-      action = `<div class="empty">${ic("lock")} Visit <b>${plural(missing, "more Level 1 place", "more Level 1 places")}</b> to unlock this one.</div>`;
+      action = `<div class="empty">${ic("lock")} Visit <b>${plural(missing, "more Must-see", "more Must-sees")}</b> to unlock this hidden gem.</div>`;
     } else if (!visit) {
       action = `<div class="upload-card">
           <div class="upload-ic">+</div>
@@ -945,7 +985,7 @@
         <div class="rate-box">
           <p>${my ? "Your rating" : "How was it?"}</p>
           <div class="rate-stars" id="rateStars">${[1, 2, 3, 4, 5].map((i) => `<button data-v="${i}" class="${i <= my ? "on" : ""}" aria-label="${i} stars">★</button>`).join("")}</div>
-          <small>${my ? "Tap to change your rating" : `Be honest – it helps everyone (+${CONFIG.points.rating} point)`}</small>
+          <small>${my ? "Tap to change your rating" : (GAME ? `Be honest – it helps everyone (+${CONFIG.points.rating} point)` : "Be honest – it helps everyone")}</small>
         </div>`;
     }
 
@@ -958,7 +998,7 @@
         <h1>${esc(p.name)}</h1>
         <button class="icon-btn fav-btn ${fav ? "on" : ""}" id="favBtn" aria-label="Save">${ic("star", fav ? "ic-fill" : "")}</button>
       </div>
-      ${!unlocked ? `<div class="locked-banner"><span class="lb-ic">${ic("lock")}</span><div><b>Level ${p.level} – still locked</b>${plural(missing, "more place", "more places")} from Level 1 and it's yours.</div></div>` : ""}
+      ${!unlocked ? `<div class="locked-banner"><span class="lb-ic">${ic("lock")}</span><div><b>Hidden gem – still locked</b>${plural(missing, "more Must-see", "more Must-sees")} and it's yours.</div></div>` : ""}
       <div class="gallery-hero" id="heroWrap">${heroHTML(p)}</div>
       <div class="place-body">
         <div class="place-head">
@@ -997,11 +1037,12 @@
     const rs = $("#rateStars");
     if (rs) rs.onclick = (e) => {
       const b = e.target.closest("button"); if (!b) return;
-      const first = !state.ratings[id];
+      const first = !state.ratings[id], lvlBefore = playerLevel();
       state.ratings[id] = +b.dataset.v;
       save(); pushRating(id); refreshMarkers(); updateScore();
       keepScroll("#view-place", () => renderPlace(id, true));
-      toast(first ? `Thanks! +${CONFIG.points.rating} point` : "Rating updated");
+      toast(first ? (GAME ? `Thanks! +${CONFIG.points.rating} point` : "Thanks for rating!") : "Rating updated");
+      if (first) checkLevelUp(lvlBefore);
     };
     updateGpsState(p);
 
@@ -1058,14 +1099,14 @@
         <input type="checkbox" id="shareChk" checked style="width:20px;height:20px;accent-color:var(--orange)"> Share in the group gallery
       </label>
       <div class="btns">
-        <button class="btn btn-primary btn-block" id="confirmUp">Upload · +${pts} points</button>
+        <button class="btn btn-primary btn-block" id="confirmUp">${GAME ? `Upload · +${pts} points` : "Upload photo"}</button>
         <button class="btn btn-outline btn-block" id="cancelUp">Cancel</button>
       </div>`);
     $("#cancelUp").onclick = closeModal;
     $("#confirmUp").onclick = async () => {
       const btn = $("#confirmUp"); btn.disabled = true; btn.textContent = "Uploading…";
       const shared = $("#shareChk").checked, caption = $("#capInput").value.trim();
-      const wasL2Locked = CONFIG.lockLevels && level1Done() < CONFIG.level2Unlock;
+      const wasL2Locked = LOCK && level1Done() < CONFIG.level2Unlock, lvlBefore = playerLevel();
       const streakBefore = streak();
       state.visits[id] = { photo: data, ts: Date.now(), verified, shared, caption };
       if (!save()) { state.visits[id].photo = null; save(); }
@@ -1077,12 +1118,13 @@
       renderPlace(id);
       if (wasL2Locked && level1Done() >= CONFIG.level2Unlock) {
         setTimeout(() => {
-          openModal(`<div class="m-ic">${ic("unlock")}</div><h2>Level 2 unlocked!</h2><p>Nice! You visited ${CONFIG.level2Unlock} Level 1 places. ${PLACES.filter((x) => x.level === 2).length} new places are waiting for you.</p><div class="btns"><a class="btn btn-primary btn-block" href="#/quests" id="toQuests">Go to quests</a></div>`);
+          openModal(`<div class="m-ic">${ic("unlock")}</div><h2>Hidden gems unlocked!</h2><p>Nice! You visited ${CONFIG.level2Unlock} Must-sees. ${PLACES.filter((x) => x.level === 2).length} new places are waiting for you.</p><div class="btns"><a class="btn btn-primary btn-block" href="#/quests" id="toQuests">Go to quests</a></div>`);
           $("#toQuests").onclick = closeModal;
         }, 900);
       } else {
         const st = streak();
-        toast(!streakBefore.thisWeek && st.n > 1 ? `Streak: ${st.n} weeks in a row! +${pts} points` : `Gallery unlocked! +${pts} points`);
+        if (!GAME) toast("Gallery unlocked – enjoy everyone's photos!");
+        else if (!checkLevelUp(lvlBefore)) toast(!streakBefore.thisWeek && st.n > 1 ? `Streak: ${st.n} weeks in a row! +${pts} points` : `Gallery unlocked! +${pts} points`);
       }
     };
   }
@@ -1096,31 +1138,42 @@
     const levelBlock = (lvl) => {
       const list = PLACES.filter((p) => p.level === lvl);
       const done = list.filter((p) => isVisited(p.id)).length;
-      const locked = CONFIG.lockLevels && lvl > 1 && l1 < CONFIG.level2Unlock;
+      const locked = LOCK && lvl > 1 && l1 < CONFIG.level2Unlock;
       return `<div class="level ${locked ? "locked" : ""}">
-        <div class="level-head"><h2>${tile(locked ? "lock" : GROUPS[lvl].icon, locked ? "var(--tile-off)" : GROUPS[lvl].color)}<span>${GROUPS[lvl].name}<small class="lvl-sub">${GROUPS[lvl].sub}</small></span></h2><small>${done}/${list.length}</small></div>
+        <div class="level-head"><h2>${tile(locked ? "lock" : GROUPS[lvl].icon, locked ? "var(--tile-off)" : GROUPS[lvl].color)}<span>${GROUPS[lvl].name}<small class="lvl-sub">${GROUPS[lvl].sub}</small></span></h2>${GAME ? `<small>${done}/${list.length}</small>` : ""}</div>
         ${locked
-          ? `<div class="level-lock">${ic("lock")}<span><b>${plural(CONFIG.level2Unlock - l1, "more place", "more places")}</b> from Level 1 to unlock</span></div>`
-          : `<div class="progress dark" style="margin-bottom:12px"><i style="width:${(done / list.length) * 100}%"></i></div>`}
+          ? `<div class="level-lock">${ic("lock")}<span><b>${plural(CONFIG.level2Unlock - l1, "more Must-see", "more Must-sees")}</b> to unlock</span></div>`
+          : GAME ? `<div class="progress dark" style="margin-bottom:12px"><i style="width:${(done / list.length) * 100}%"></i></div>` : ""}
         <div class="place-list">${list.map((p) => {
           const { avg, count } = avgRating(p.id), c = CATEGORIES[p.cat], n = visitorsOf(p.id).length, vis = state.visits[p.id];
           return `<a class="place-row" href="#/place/${p.id}">
             <div class="pr-thumb ph" data-thumb="${p.id}">${thumbHTML(p)}</div>
             <div class="pr-body"><b>${esc(p.name)}</b>
               <small>${c.label} · ${count ? `★ ${avg.toFixed(1)}` : "new"} · ${n ? `${n} visited` : "nobody yet"}${userPos ? ` · ${fmtDist(distTo(p))}` : ""}</small></div>
-            <div class="pr-state ${vis ? "done" : ""}">${vis ? ic("check") : "+" + CONFIG.points.visit}</div>
+            <div class="pr-state ${vis ? "done" : ""}">${vis ? ic("check") : GAME ? "+" + CONFIG.points.visit : ic("arrow")}</div>
           </a>`;
         }).join("")}</div></div>`;
     };
+    if (!GAME) {
+      $("#view-quests").innerHTML = `
+      <div class="page-head"><h1>Places</h1><p>Spots in Funchal picked for Erasmus students. Visit one and upload a photo to see everyone's pictures. <a href="#" class="how-link" data-intro>How it works</a></p></div>
+      <div class="page-pad">
+        ${levelBlock(1)}
+        ${levelBlock(2)}
+      </div>`;
+      return;
+    }
+    const lv = playerLevel(), rk = rankInfo(), pts = myPoints();
     $("#view-quests").innerHTML = `
       <div class="page-head"><h1>Your quests</h1><p>Visit places, collect points, keep your weekly streak. <a href="#" class="how-link" data-intro>How it works</a></p></div>
       <div class="page-pad">
         <div class="hero-card">
-          <div class="hc-label">Places discovered</div>
-          <div class="hc-big">${visited}<small> / ${total}</small></div>
-          <div class="progress"><i style="width:${(visited / total) * 100}%"></i></div>
-          <div class="hc-row"><span>${myPoints()} points</span><span>${visited === total ? "All discovered!" : `${total - visited} to go`}</span></div>
+          <div class="hc-label">Level ${lv.n} · ${lv.name}</div>
+          <div class="hc-big">${pts}<small> points</small></div>
+          <div class="progress"><i style="width:${lv.to ? ((pts - lv.from) / (lv.to - lv.from)) * 100 : 100}%"></i></div>
+          <div class="hc-row"><span>${lv.to ? `${lv.to - pts} to ${lv.nextName}` : "Max level!"}</span><span>${visited}/${total} places</span></div>
         </div>
+        <a class="rank-card" href="#/profile">${tile("trophy", "#0E2A47", "lg")}<div><b>#${rk.rank} of ${rk.board.length} in your group</b><small>${rk.board.length < 2 ? "Share the link – you're the first one here!" : rk.above ? `Only ${plural(rk.above.points - pts + 1, "point", "points")} to overtake ${esc(rk.above.name)}` : "You're #1 – stay on top!"}</small></div>${ic("arrow")}</a>
         <div class="mini-cards">
           <div class="mini-card ${st.n && !st.thisWeek ? "warn" : ""}">
             <div class="mc-ic">${tile("flame", "#E5746A")}</div><b>${plural(st.n, "week", "weeks")}</b>
@@ -1158,21 +1211,21 @@
       <div class="page-pad">
         <div class="profile-card">
           ${avatarHTML(u.name, u.color, "lg")}
-          <div><h2>${esc(u.name)}</h2><small>Rank ${myRank} of ${board.length} in your group</small></div>
+          <div><h2>${esc(u.name)}</h2><small>${GAME ? `Level ${playerLevel().n} · ${playerLevel().name} · Rank ${myRank} of ${board.length}` : "Erasmus explorer in Funchal"}</small></div>
         </div>
         <div class="stats">
-          <div class="stat"><b>${myPoints()}</b><small>Points</small></div>
+          ${GAME ? `<div class="stat"><b>${myPoints()}</b><small>Points</small></div>` : `<div class="stat"><b>${photos.length}</b><small>Photos</small></div>`}
           <div class="stat"><b>${visited.length}</b><small>Places</small></div>
           <div class="stat"><b>${rated}</b><small>Ratings</small></div>
         </div>
 
-        <div class="section-title">Leaderboard <small>${LIVE ? `<span class="live-dot"></span>live` : "demo"}</small></div>
+        ${GAME ? `<div class="section-title">Leaderboard <small>${LIVE ? `<span class="live-dot"></span>live` : "demo"}</small></div>
         ${board.length < 2
           ? `<div class="social-proof">${ic("users")}<span>You're the first one here – <b>share the link</b> with your Erasmus group!</span></div>`
           : above
             ? `<div class="social-proof">${ic("target")}<span>Only <b>${plural(above.points - myPoints() + 1, "point", "points")}</b> until you overtake ${esc(above.name)}!</span></div>`
             : `<div class="social-proof">${ic("award")}<span><b>You're #1!</b> Keep going to stay on top.</span></div>`}
-        <div class="leader">${shown.map((b) => { const i = board.indexOf(b); return `<div class="leader-row ${b.me ? "me" : ""}"><span class="rank">${i + 1}</span>${avatarHTML(b.name, b.color)}<span class="who">${esc(b.name)} ${esc(b.flag || "")}${b.me ? " (you)" : ""}</span><span class="pts">${Number(b.points) || 0}</span></div>`; }).join("")}</div>
+        <div class="leader">${shown.map((b) => { const i = board.indexOf(b); return `<div class="leader-row ${b.me ? "me" : ""}"><span class="rank">${i + 1}</span>${avatarHTML(b.name, b.color)}<span class="who">${esc(b.name)} ${esc(b.flag || "")}${b.me ? " (you)" : ""}</span><span class="pts">${Number(b.points) || 0}</span></div>`; }).join("")}</div>` : ""}
 
 
         <div class="section-title">My photos <small>${photos.length}</small></div>
@@ -1190,7 +1243,7 @@
           <button id="renameSet"><span>${ic("pencil")} Change name</span><span>${ic("arrow")}</span></button>
           <button id="resetSet" class="danger"><span>${ic("trash")} Reset progress</span><span>${ic("arrow")}</span></button>
         </div>
-        <p class="note">Fair &amp; honest: you can only rate a place after uploading a photo there. Your location is only used on your phone to show distances and verify visits – it's never uploaded.${LIVE ? "" : " (Prototype: the other students are example data.)"}</p>
+        <p class="note">Fair &amp; honest: you can only rate a place after uploading a photo there. Your location is only used on your phone to show distances and verify visits – it's never uploaded.${LIVE ? "" : " (Prototype: the other students are example data.)"} <span class="ab-tag">Version ${state.variant}</span></p>
       </div>`;
     $("#geoSet").onclick = () => startGeo(true);
     $("#themeSeg").onclick = (e) => {
@@ -1218,10 +1271,11 @@
     const step = (icon, color, title, text) => `<div class="intro-step">${tile(icon, color, "lg")}<div><b>${title}</b><small>${text}</small></div></div>`;
     openModal(`<h2>How it works</h2>
       <div class="intro">
-        ${step("camera", "var(--orange)", `Visit &amp; snap a photo <em>+${CONFIG.points.visit}</em>`, "Go to a place and upload a photo – that unlocks everyone else's pictures there.")}
-        ${step("star", "#E7A417", `Rate it honestly <em>+${CONFIG.points.rating}</em>`, "Only people who were there can rate, so the stars stay real.")}
-        ${step("flame", "#E5746A", "Keep your weekly streak", "Visit at least 1 place every week (Mon–Sun) to keep it going.")}
-        ${step("trophy", "#0E2A47", "Climb the leaderboard", "Points decide your rank in the group. Check it under Profile.")}
+        ${step("camera", "var(--orange)", `Visit &amp; snap a photo ${GAME ? `<em>+${CONFIG.points.visit}</em>` : ""}`, "Go to a place and upload a photo – that unlocks everyone else's pictures there.")}
+        ${step("star", "#E7A417", `Rate it honestly ${GAME ? `<em>+${CONFIG.points.rating}</em>` : ""}`, "Only people who were there can rate, so the stars stay real.")}
+        ${GAME ? step("award", "#5E7B3A", "Level up", "Points raise your level – from Newcomer to Legend. Hidden gems unlock after 3 Must-sees.")
+                 + step("flame", "#E5746A", "Keep your weekly streak", "Visit at least 1 place every week (Mon–Sun) to keep it going.")
+                 + step("trophy", "#0E2A47", "Climb the leaderboard", "Points decide your rank in the group. Check it under Profile.") : ""}
       </div>
       <div class="btns"><button class="btn btn-primary btn-block" id="introOk">Got it – let's go</button></div>`);
     $("#modal").onclick = null; // must tap the button
@@ -1229,7 +1283,10 @@
   }
 
   // ---------- Router ----------
-  function updateScore() { $("#scorePill").innerHTML = `${ic("star", "ic-fill")}${myPoints()}`; }
+  function updateScore() {
+    $("#scorePill").hidden = !GAME;
+    if (GAME) $("#scorePill").innerHTML = `<span class="lv">Lv ${playerLevel().n}</span>${ic("star", "ic-fill")}${myPoints()}`;
+  }
   function show(viewId) { ["view-map", "view-place", "view-quests", "view-profile"].forEach((v) => ($("#" + v).hidden = v !== viewId)); }
   function route() {
     if (!state.user) return;
@@ -1245,6 +1302,7 @@
 
   // ---------- Boot ----------
   function startApp() {
+    if (!GAME) { const t = document.querySelector('.tabbar a[data-tab="quests"]'); if (t) { t.querySelector("span:last-child").textContent = "Places"; const it = t.querySelector(".itile"); if (it) it.innerHTML = ic("pin"); } }
     $("#onboarding").hidden = true;
     $("#tabbar").hidden = false;
     $("#brandSmall").innerHTML = `${LOGO}<div>Madeira <span>Quest</span></div>`;
