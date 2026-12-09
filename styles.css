@@ -756,3 +756,7 @@ html[data-variant="B"] .leader-row:nth-child(1) .rank { color: #E7A417; }
 
 .btn.is-off, .btn:disabled { background: var(--bg-soft) !important; color: var(--muted) !important; box-shadow: 0 3px 0 var(--line) !important; cursor: default; }
 .btn.is-off .ic { background: transparent; }
+
+.remove-visit { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 10px; padding: 10px; font-size: 13.5px; font-weight: 600; color: var(--muted); border-radius: 10px 3px 10px 3px; }
+.remove-visit .ic { width: 15px; height: 15px; }
+.remove-visit:active { background: var(--danger-bg); color: #C8382C; }

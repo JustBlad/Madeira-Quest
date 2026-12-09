@@ -482,6 +482,22 @@
       .catch((e) => console.warn("rating", e)));
     syncUser();
   }
+  // remove one visit (+ photo + rating) – locally and in Firebase
+  async function removeVisit(placeId) {
+    const v = state.visits[placeId], hadRating = !!state.ratings[placeId];
+    delete state.visits[placeId]; delete state.ratings[placeId]; save();
+    delete photoCache[placeId];
+    if (!db || !uid || !v) return;
+    await Promise.allSettled([...pendingWrites]);
+    const key = `${placeId}_${uid}`, jobs = [];
+    if (hadRating) jobs.push(db.collection("ratings").doc(key).delete());
+    if (v.shared && v.photo) jobs.push(db.collection("photos").doc(key).delete());
+    jobs.push(db.collection("visits").doc(key).delete());
+    const res = await Promise.allSettled(jobs);
+    res.forEach((x) => { if (x.status === "rejected") console.warn("remove", x.reason); });
+    syncUser();
+  }
+
   async function deleteMyData() {
     if (!db || !uid) return;
     wiping = true;
@@ -1023,7 +1039,8 @@
           <p>${my ? "Your rating" : "How was it?"}</p>
           <div class="rate-stars" id="rateStars">${[1, 2, 3, 4, 5].map((i) => `<button data-v="${i}" class="${i <= my ? "on" : ""}" aria-label="${i} stars">★</button>`).join("")}</div>
           <small>${my ? "Tap to change your rating" : (GAME ? `Be honest – it helps everyone (+${CONFIG.points.rating} point)` : "Be honest – it helps everyone")}</small>
-        </div>`;
+        </div>
+        <button class="remove-visit" id="removeVisit">${ic("trash")} Remove my photo &amp; visit</button>`;
     }
 
     const lockedCells = [1, 2, 3, 4, 5, 6].map((i) => `<div class="ph">${placeArt(p, i)}</div>`).join("");
@@ -1071,6 +1088,16 @@
     };
     const ub = $("#uploadBtn");
     if (ub) ub.onclick = () => { pendingUpload = id; const fi = $("#fileInput"); fi.value = ""; fi.click(); };
+    const rv = $("#removeVisit");
+    if (rv) rv.onclick = () => {
+      openModal(`<div class="m-ic danger">${ic("trash")}</div><h2>Remove your photo?</h2><p>Your photo${state.ratings[id] ? ", rating" : ""} and visit at <b>${esc(p.name)}</b> will be deleted${LIVE ? " – also from the group gallery" : ""}. The gallery will be locked again.</p><div class="btns"><button class="btn btn-primary btn-block" id="rvYes" style="background:#D33;box-shadow:none">Remove</button><button class="btn btn-outline btn-block" id="rvNo">Cancel</button></div>`);
+      $("#rvNo").onclick = closeModal;
+      $("#rvYes").onclick = async () => {
+        $("#rvYes").disabled = true;
+        await removeVisit(id);
+        closeModal(); refreshMarkers(); updateScore(); renderPlace(id); toast("Photo removed");
+      };
+    };
     const rs = $("#rateStars");
     if (rs) rs.onclick = (e) => {
       const b = e.target.closest("button"); if (!b) return;
