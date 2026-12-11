@@ -105,7 +105,7 @@ const PLACES = [
 
   // ---------------- LEVEL 2 ----------------
   {
-    id: "zebra", level: 2, cat: "sweet", photos: ["img/zebra.jpg"],
+    id: "zebra", level: 1, cat: "sweet", photos: ["img/zebra.jpg"],
     name: "Zebra Icecream",
     area: "City centre",
     lat: 32.6487647, lng: -16.9091029,
@@ -114,7 +114,7 @@ const PLACES = [
     hours: "Daily 12pm–10pm",
   },
   {
-    id: "maia", level: 2, cat: "cafe", photos: ["img/maia.jpg"],
+    id: "maia", level: 1, cat: "cafe", photos: ["img/maia.jpg"],
     name: "Maia Coffee Shop",
     area: "City centre",
     lat: 32.6489796, lng: -16.9101402,
@@ -132,7 +132,7 @@ const PLACES = [
     hours: "Always open",
   },
   {
-    id: "almirante", level: 2, cat: "beach", photos: ["img/almirante.jpg"],
+    id: "almirante", level: 1, cat: "beach", photos: ["img/almirante.jpg"],
     name: "Praia do Almirante Reis",
     area: "Old Town",
     lat: 32.6464862, lng: -16.9009611,
@@ -222,7 +222,7 @@ const PLACES = [
     hours: "Check Google Maps",
   },
   {
-    id: "forum", level: 2, cat: "shop", photos: ["img/forum.jpg"],
+    id: "forum", level: 1, cat: "shop", photos: ["img/forum.jpg"],
     name: "Forum Madeira",
     area: "Lido",
     lat: 32.635917, lng: -16.9430305,
@@ -231,7 +231,7 @@ const PLACES = [
     hours: "Check Google Maps",
   },
   {
-    id: "plaza", level: 2, cat: "shop", photos: ["img/plaza.jpg"],
+    id: "plaza", level: 1, cat: "shop", photos: ["img/plaza.jpg"],
     name: "Plaza Madeira",
     area: "City centre",
     lat: 32.6477029, lng: -16.9140267,
@@ -249,7 +249,7 @@ const PLACES = [
     hours: "Check Google Maps",
   },
   {
-    id: "maritimo", level: 2, cat: "sport", photos: ["img/maritimo.jpg"],
+    id: "maritimo", level: 1, cat: "sport", photos: ["img/maritimo.jpg"],
     name: "Estádio do Marítimo",
     area: "Barreiros",
     lat: 32.6455903, lng: -16.9283415,
@@ -267,7 +267,7 @@ const PLACES = [
     hours: "Check Google Maps",
   },
   {
-    id: "barreirinha", level: 2, cat: "cafe", photos: ["img/barreirinha.jpg"],
+    id: "barreirinha", level: 1, cat: "cafe", photos: ["img/barreirinha.jpg"],
     name: "Barreirinha Café",
     area: "Old Town",
     lat: 32.6470399, lng: -16.8973693,
