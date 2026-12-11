@@ -12,7 +12,10 @@ service cloud.firestore {
 
     function placeIds() {
       return ['gaudeamus', 'caco', 'formosa', 'yellowcastle', 'numbertwo', 'reidaponcha',
-              'zebra', 'maia', 'toco', 'almirante', 'vendavelha', 'setemares'];
+              'zebra', 'maia', 'toco', 'almirante', 'vendavelha', 'setemares',
+              'santacatarina', 'lido', 'volleyball', 'madeirashopping', 'localpub', 'copacabana',
+              'tunel', 'forum', 'plaza', 'santaluzia', 'maritimo', 'estadiomadeira',
+              'barreirinha', 'bulka', 'loft64', 'brunchology'];
     }
     function signedIn() { return request.auth != null; }
     function data() { return request.resource.data; }

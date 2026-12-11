@@ -239,6 +239,10 @@
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
     auto: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
+    tree: '<path d="M12 22v-6"/><path d="M12 16a5 5 0 0 0 5-5c0-2.2-1.4-3.4-2.2-4.2A5 5 0 0 0 7.1 6.4C6.3 7.3 5 8.6 5 11a5 5 0 0 0 5 5Z"/>',
+    music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+    ball: '<circle cx="12" cy="12" r="10"/><path d="M4.9 4.9c4.2 4.2 4.2 10 0 14.2M19.1 4.9c-4.2 4.2-4.2 10 0 14.2"/>',
     image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
   };
   ICONS.trophy = '<path d="M6 4h12v5a6 6 0 0 1-12 0V4Z"/><path d="M12 15v5M8 20h8M6 6H3v1a3 3 0 0 0 3 3M18 6h3v1a3 3 0 0 1-3 3"/>';
@@ -265,6 +269,10 @@
     image: '<rect width="18" height="18" x="3" y="3" rx="2"/>', alert: '<path d="m21.7 18-8-14a2 2 0 0 0-3.5 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3"/>',
     sun: '<circle cx="12" cy="12" r="4"/>', moon: ICONS.moon, auto: '<rect width="14" height="20" x="5" y="2" rx="2"/>', sprout: '<path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8Z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2Z"/>',
     anchor: '<circle cx="12" cy="5" r="3"/>',
+    tree: '<path d="M12 16a5 5 0 0 0 5-5c0-2.2-1.4-3.4-2.2-4.2A5 5 0 0 0 7.1 6.4C6.3 7.3 5 8.6 5 11a5 5 0 0 0 5 5Z"/>',
+    music: '<circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>',
+    ball: '<circle cx="12" cy="12" r="10"/>',
   };
   const ic = (name, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FILL[name] ? `<g class="fl">${FILL[name]}</g>` : ""}${ICONS[name] || ""}</svg>`;
   // App-tile icon: white symbol on a coloured, slightly glossy tile
@@ -287,10 +295,14 @@
     bar:   [["#3A1424", "#8E2C48"], ["#0E2A47", "#8E2C48"], ["#4A1A2D", "#1D6FE8"], ["#0E2A47", "#1E7FA8"]],
     food:  [["#E5F6EA", "#BFE6C8"], ["#FFF1DC", "#F8D29A"], ["#E9F7EE", "#A9DDB8"], ["#FFF4E6", "#FFC98F"]],
     sweet: [["#FFE3F1", "#FFC1DD"], ["#FFF0E0", "#FFD0E4"], ["#E6F4FF", "#FFD6EA"], ["#FFF5D6", "#FFC7DF"]],
+    park:  [["#DFF3E6", "#9ED2AE"], ["#E9F7EE", "#7CC49A"], ["#D6EFFA", "#A9DDB8"], ["#EAF6E3", "#8CCB7E"]],
+    night: [["#2A1240", "#B0306A"], ["#1B1033", "#6C5CE7"], ["#3A1030", "#E5746A"], ["#140C2A", "#B0306A"]],
+    shop:  [["#EEEAFE", "#C9C0FA"], ["#F5F0FF", "#B7A9F5"], ["#EAF2FD", "#C9C0FA"], ["#FFF1F6", "#D4C8FB"]],
+    sport: [["#DDF3F4", "#8CCFD3"], ["#E6F7EE", "#7CC4A0"], ["#DCEFFA", "#8CC7DC"], ["#E9F6F6", "#6FBFC4"]],
   };
   let artSeq = 0;
   function placeArt(p, v = 0) {
-    const pal = PALETTES[p.cat][v % 4];
+    const pal = (PALETTES[p.cat] || PALETTES.cafe)[v % 4];
     const gid = `g${p.id}${v}_${artSeq++}`;
     const bg = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${pal[0]}"/><stop offset="1" stop-color="${pal[1]}"/></linearGradient></defs>
       <rect width="200" height="200" fill="url(#${gid})"/>`;
@@ -322,6 +334,10 @@
         <path d="M60 106 q40 -18 80 0" stroke="#C98A3E" stroke-width="3" fill="none" opacity=".6"/>
         <circle cx="80" cy="104" r="3" fill="#C98A3E"/><circle cx="118" cy="100" r="3" fill="#C98A3E"/><circle cx="104" cy="116" r="3" fill="#C98A3E"/>
         ${v % 2 ? `<path d="M50 118 q50 18 100 0" stroke="#2BB673" stroke-width="7" fill="none" stroke-linecap="round"/>` : ""}`;
+    } else if (p.cat !== "sweet") {
+      // newer categories: big category symbol on a soft gradient
+      fg = `<circle cx="${100 + shift / 3}" cy="100" r="56" fill="#fff" opacity=".22"/>
+        <g transform="translate(58 58) scale(3.5)" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICONS[CATEGORIES[p.cat].icon] || ""}</g>`;
     } else {
       fg = `<path d="M78 98 l22 64 l22 -64z" fill="#E7A65A"/>
         <path d="M84 104 l32 0 M88 116 l24 0 M92 128 l16 0" stroke="#C78433" stroke-width="2"/>
