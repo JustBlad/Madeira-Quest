@@ -150,7 +150,7 @@ const PLACES = [
     hours: "Daily from 6pm",
   },
   {
-    id: "setemares", level: 2, cat: "cafe", photos: ["img/setemares.jpg"],
+    id: "setemares", level: 1, cat: "cafe", photos: ["img/setemares.jpg"],
     name: "Cafeteria Sete Mares",
     area: "West Funchal",
     lat: 32.6435589, lng: -16.9146699,
